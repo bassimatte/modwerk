@@ -10,7 +10,7 @@ const struct dt2_fx *const core_fx[DT2_FX_COUNT] = {0};
 const uint32_t dt2_fx_ids[DT2_FX_SLOTS] = {0};
 const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT] = {0};
 volatile uint32_t core_machine_sample_views;
-void core_machine_forget_knobs(uint32_t type) { assert(type == 8 || type == 9); }
+void core_machine_forget_knobs(uint32_t type) { assert(type >= 8 && type <= 10); }
 uint32_t modwerk_machine_mask(void) { return 0; }
 void modwerk_machine_unmask(uint32_t s) { (void)s; }
 
@@ -46,10 +46,11 @@ int main(int argc, char **argv)
     assert(length > 4008 && length < size - 96u);
     const uint8_t *image = bytes + 96;
     const unsigned type = word(image + length - 20);
-    assert(type == 8 || type == 9);
+    assert(type >= 8 && type <= 10);
     const unsigned slot = type - 8, index = DT2_FX_SLOTS + slot;
-    const unsigned n = slot ? 0x9000u : 0x8000u;
-    const unsigned start = slot ? 0xc3000u : 0xbb000u;
+    const unsigned sizes[] = {0x8000u, 0x9000u, 0x2000u};
+    const unsigned offsets[] = {0xbb000u, 0xc3000u, 0xcc000u};
+    const unsigned n = sizes[slot], start = offsets[slot];
     const uint8_t *engine = image + length - n - 24;
     uint16_t h[8] = {0};
     uint32_t p[16], retry[16];
@@ -69,6 +70,7 @@ int main(int argc, char **argv)
     assert(loader->publish(0) == MU_APPLIED && loader->retire(0) && loader->leave(0));
     assert(modwerk_runtime_active() == 1 && images[index] && images[index] != engine);
     assert(!dt2_player_enabled(word(bytes + 28)));
+    assert(dt2_fx_status() == (0xd0000000u | (1u << slot)));
     assert(dt2_player_wire_type(type) == 0 && dt2_player_wire_type(7) == 7);
     assert(dt2_fx_packet(h, p) && !p[3] && p[2] == start);
     ack(h, p);
@@ -85,7 +87,8 @@ int main(int argc, char **argv)
     }
     assert(!dt2_fx_packet(h, p) && dt2_player_enabled(word(bytes + 28)));
     assert(dt2_player_wire_type(type) == type);
-    assert(dt2_player_wire_type(type == 8 ? 9 : 8) == 0);
+    for (unsigned other = 8; other <= 10; ++other)
+        if (other != type) assert(dt2_player_wire_type(other) == 0);
     const struct dt2_machine *record = dt2_player_record(type);
     const char *name = record->strings[0];
     assert(record->type == type && !strcmp(name, (const char *)engine - sizeof(struct labels)));

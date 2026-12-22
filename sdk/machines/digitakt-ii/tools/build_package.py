@@ -97,7 +97,7 @@ def machine_image(folder, document, release):
         raise ValueError('A USB machine needs one player and one machine record.')
     player = players[0]
     number = player['type']
-    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic'}.get(number) != folder.name
+    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic', 10: 'oneshot-xfade'}.get(number) != folder.name
             or [c for c in document.get('claims', []) if c.startswith('machine:')] != ['machine:%d' % number]
             or document.get('derive') or document['contribute'][0]['to'] != 'core_machines'):
         raise ValueError('Player, machine type and claim must match.')
@@ -370,7 +370,7 @@ void *memcpy(void *to, const void *from, unsigned long n) {
         build.CFLAGS[:] = cflags + ['-I', str(DT2 / 'include')]
         try:
             if machine:
-                controller = build.build_c(units, cross, folder.name)
+                controller = build.build_c(units, cross, folder.name, allow_record_only=True)
                 return machine_package(controller, number, player, folder.name)
             return build.build_c(units, cross, folder.name, raises=raises, subscriptions=[
                 {'event': s['event'], 'fn': s['fn'], 'order': s['order']} for s in tables])

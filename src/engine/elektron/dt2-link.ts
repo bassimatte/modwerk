@@ -89,8 +89,8 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     // Layout D is emitted only while a machine is pending or failed. A
     // zero mask, reserved bits or any failure cannot acknowledge a transfer.
     ...(v.fxState >>> 28 === 0xd ? { fx: {
-      machines: true as const, pending: v.fxState & 3,
-      failed: (v.fxState & 0x0ffffffc) || !(v.fxState & 3) ? 1 : 0,
+      machines: true as const, pending: v.fxState & 7,
+      failed: (v.fxState & 0x0ffffff8) || !(v.fxState & 7) ? 1 : 0,
     } } : v.fxState >>> 28 === 0xe || v.fxState >>> 30 === 2 ? { fx: {
       ...(v.fxState >>> 30 === 2
         ? { pending: v.fxState & 0x7fff, failed: v.fxState >>> 15 & 0x7fff }

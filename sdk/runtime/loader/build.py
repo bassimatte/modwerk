@@ -1037,7 +1037,7 @@ def check_stock(sites, stock, upstream):
             raise ValueError('The stock bytes at %#x are not the ones the module names.' % address)
 
 
-def build_c(sources, cross, module, dsp=None, subscriptions=(), raises=()):
+def build_c(sources, cross, module, dsp=None, subscriptions=(), raises=(), *, allow_record_only=False):
     spec = importlib.util.spec_from_file_location('runtime_c_codegen', HERE.parent / 'm68k_codegen.py')
     codegen = importlib.util.module_from_spec(spec); spec.loader.exec_module(codegen)
     with tempfile.TemporaryDirectory() as tmp:
@@ -1048,7 +1048,7 @@ def build_c(sources, cross, module, dsp=None, subscriptions=(), raises=()):
         codegen.check_mcf54455(objects, cross + 'objdump')
         image, symbols, bss, offsets = link_units(objects, cross, 0, tmp)
     hooks = [symbols.get(name, NONE) for name in HANDLERS]
-    if all(h == NONE for h in hooks) and not subscriptions:
+    if all(h == NONE for h in hooks) and not subscriptions and not allow_record_only:
         raise ValueError('Define at least one of ' + ', '.join(HANDLERS) + ', or subscribe to a site event.')
     sited = bool(subscriptions or raises)  # site events or raised events: an ABI 8 package named by its stem
     if sited:

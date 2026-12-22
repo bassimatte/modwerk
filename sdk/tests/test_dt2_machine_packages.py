@@ -14,7 +14,7 @@ TOOL = ROOT / 'sdk/machines/digitakt-ii/tools/build_package.py'
 
 @unittest.skipUnless(all(shutil.which(x) for x in ('node', 'cc', 'm68k-elf-gcc')), 'needs Node and ColdFire tools')
 class MachinePackages(unittest.TestCase):
-    def test_both_slots_with_the_real_loader(self):
+    def test_all_slots_with_the_real_loader(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             driver = folder / 'machine'
@@ -22,7 +22,8 @@ class MachinePackages(unittest.TestCase):
                             '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader', '-Isdk/runtime/upload',
                             'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c',
                             'sdk/tests/dt2_machine_packages_host.c', '-o', driver], cwd=ROOT, check=True)
-            for name, kind, start in [('elastic', 9, 0x200e8000), ('analog-drums', 8, 0x200e0000)]:
+            for name, kind, start in [('analog-drums', 8, 0x200e0000), ('elastic', 9, 0x200e8000),
+                                      ('oneshot-xfade', 10, 0x200f1000)]:
                 source = folder / name
                 (source / 'src').mkdir(parents=True)
                 (source / 'modwerk.module.json').write_text(json.dumps(dict(
@@ -34,9 +35,9 @@ void tick(void *p) {{ (void)p; }}
 void frame(int16_t *p, int n) {{ (void)p; (void)n; }}
 const struct dt2_machine test = {{ .type = {kind}, .strings = {{"Unit", "UNIT", 0}} }};
 """)
-                doc = dict(sources=['src/m.c'], claims=['machine:%d' % kind],
-                           subscribe=[dict(event='ev_tick', fn='tick', order=50),
-                                      dict(event='ev_frame_params', fn='frame', order=50)],
+                callbacks = [] if kind == 10 else [dict(event='ev_tick', fn='tick', order=50),
+                                                    dict(event='ev_frame_params', fn='frame', order=50)]
+                doc = dict(sources=['src/m.c'], claims=['machine:%d' % kind], subscribe=callbacks,
                            contribute=[dict(to='core_machines', order=50, data='00000000',
                                             relocs=[[0, 'abs32', 'sym:test', 0]])],
                            sharc=dict(source='src/p.sharc', players=[dict(type=kind, entry='entry')]),

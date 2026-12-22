@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Private machine loader. No package address is retained by the OS's knob tables.
  * A slot is named by the module id, never by an address supplied over USB.
- * The two fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
+ * The fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
  */
 #include "machine-packages.h"
 #include "fx-packages.h"
@@ -10,6 +10,7 @@ struct slot { uint32_t id, type, start, bytes; };
 static const struct slot slots[DT2_USB_PLAYERS] = {
     {0x7ddd6c41u, 8, 0x200e0000u, 0x8000u},
     {0x98605138u, 9, 0x200e8000u, 0x9000u},
+    {0xe029c123u, 10, 0x200f1000u, 0x2000u},
 };
 struct labels {
     char name[16], brief[5], menu[16];
@@ -97,7 +98,8 @@ static int ready(unsigned i) { return !!(dt2_fx_ready & (1u << (DT2_FX_SLOTS + i
  * select an unacknowledged player. As on kit load, use SAMPLE if absent. */
 unsigned dt2_player_wire_type(unsigned type)
 {
-    if (type >= 8 && type <= 9 && !ready(type - 8)) return 0;
+    for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
+        if (slots[i].type == type) return ready(i) ? type : 0;
     return type;
 }
 
@@ -177,6 +179,7 @@ const struct dt2_machine *dt2_player_record(uint32_t type)
     static const struct dt2_machine empty[DT2_USB_PLAYERS] = {
         { .type = 8, .stands_for = 0, .strings = {"USB 8 EMPTY", "----", 0} },
         { .type = 9, .stands_for = 0, .strings = {"USB 9 EMPTY", "----", 0} },
+        { .type = 10, .stands_for = 0, .strings = {"USB 10 EMPTY", "----", 0} },
     };
     for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
         if (slots[i].type == type) return ready(i) ? &resident[i].record : &empty[i];

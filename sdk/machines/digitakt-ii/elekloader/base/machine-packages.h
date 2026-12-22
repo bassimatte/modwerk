@@ -5,7 +5,7 @@
 #include <mk2/machines.h>
 
 #define DT2_MACHINE_FEATURE 0x4000u
-#define DT2_USB_PLAYERS 2u
+#define DT2_USB_PLAYERS 3u
 /* Private USB machine ABI 2. Table indices are internal. Kit types are permanent. */
 unsigned dt2_player_slot(uint32_t id);
 uint32_t dt2_player_start(unsigned index);

@@ -850,7 +850,7 @@ describe('independent Digitakt II FX packages', () => {
       expect(receive(token + 2, offset, 0)).toBe(true)
       expect(m.word(ready)).toBe(0)
     }
-    expect(receive(99, 0x200f1000 - FX_START, 0)).toBe(false)
+    expect(receive(99, machineSlots.at(-1)!.end - FX_START, 0)).toBe(false)
     expect(receive(99, 0x200c0fc0 - FX_START, 0)).toBe(false)
     expect(receive(99, 0, 0)).toBe(true)
     expect(receive(99, 0, 32)).toBe(true)
